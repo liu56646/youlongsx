@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.vm.app.R
 import com.vm.app.VmLauncher
+import com.vm.app.threat.ThreatGuardDaemon
 
 /**
  * 实例 Activity 基类。
@@ -101,8 +102,12 @@ open class VmNativeActivityBase : NativeActivity() {
 open class VmInstanceServiceBase : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var threatGuard: ThreatGuardDaemon? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /** 与具体 VmInstanceServiceN 对应的实例号；0 表示未知（不启用主动防护）。 */
+    protected open val vmId: Int get() = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -130,11 +135,18 @@ open class VmInstanceServiceBase : Service() {
                 setReferenceCounted(false)
                 acquire()
             }
+
+        // 主动查杀：只在访客运行期间（即本前台服务存活期间）做周期扫描。
+        if (vmId > 0) {
+            threatGuard = ThreatGuardDaemon(this, vmId).also { it.start() }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        threatGuard?.stop()
+        threatGuard = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
@@ -177,10 +189,18 @@ class VmNativeActivity4 : VmNativeActivityBase() {
     override fun serviceClass(): Class<out Service> = VmInstanceService4::class.java
 }
 
-class VmInstanceService1 : VmInstanceServiceBase()
+class VmInstanceService1 : VmInstanceServiceBase() {
+    override val vmId: Int = 1
+}
 
-class VmInstanceService2 : VmInstanceServiceBase()
+class VmInstanceService2 : VmInstanceServiceBase() {
+    override val vmId: Int = 2
+}
 
-class VmInstanceService3 : VmInstanceServiceBase()
+class VmInstanceService3 : VmInstanceServiceBase() {
+    override val vmId: Int = 3
+}
 
-class VmInstanceService4 : VmInstanceServiceBase()
+class VmInstanceService4 : VmInstanceServiceBase() {
+    override val vmId: Int = 4
+}

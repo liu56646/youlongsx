@@ -22,6 +22,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.vm.app.databinding.ActivityMainBinding
 import com.vm.app.net.VmNetworkService
+import com.vm.app.threat.ThreatGuard
+import com.vm.app.threat.ThreatRuleStore
 import com.vm.core.BackendReport
 import com.vm.core.VmBackend
 import com.vm.core.VmBackendProbe
@@ -39,6 +41,7 @@ import com.vm.core.VmLogStore
 import com.vm.core.VmRepository
 import com.vm.core.VmStorageReport
 import com.vm.core.VmStorageStats
+import com.vm.core.threat.ThreatScanReport
 import com.vm.engine.VmEngine
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -539,6 +542,7 @@ class MainActivity : AppCompatActivity() {
         val labels = listOf(
             getString(if (running) R.string.action_stop else R.string.action_start),
             getString(R.string.action_rename),
+            getString(R.string.action_threat_guard),
             getString(R.string.action_diagnostics),
             getString(R.string.action_storage_clean),
             getString(R.string.action_delete)
@@ -550,11 +554,125 @@ class MainActivity : AppCompatActivity() {
                 when (which) {
                     0 -> if (running) stopVm(info) else startVm(info)
                     1 -> renameVm(info)
-                    2 -> exportDiagnostics(info)
-                    3 -> cleanStorage()
+                    2 -> showThreatGuard(info)
+                    3 -> exportDiagnostics(info)
+                    4 -> cleanStorage()
                     else -> confirmDelete(info)
                 }
             }
+            .show()
+    }
+
+    // ------------------------------------------------------------------
+    // 主动查杀：本地规则匹配访客第三方应用，命中后经访客 console 强停
+    // ------------------------------------------------------------------
+
+    private fun showThreatGuard(info: VmInfo) {
+        val enabled = ThreatGuard.isEnabled(this)
+        val running = VmRuntime.isRunning(info.vmId)
+        val loaded = ThreatRuleStore.load(this)
+        val rulesText = if (loaded.database == null) {
+            getString(R.string.threat_status_rules_error, loaded.error ?: "未知错误")
+        } else {
+            getString(
+                R.string.threat_status_rules_count,
+                loaded.database.ruleCount,
+                loaded.source
+            )
+        }
+        val last = ThreatGuard.recentReport(this, info.vmId)
+        val lastLine = if (last == null) {
+            getString(R.string.threat_status_never)
+        } else {
+            getString(
+                R.string.threat_status_last,
+                java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US)
+                    .format(java.util.Date(last.scannedAt)),
+                last.scannedPackages,
+                last.findings.size
+            )
+        }
+        val message = getString(
+            R.string.threat_status_fmt,
+            getString(if (enabled) R.string.threat_status_on else R.string.threat_status_off),
+            getString(if (running) R.string.threat_status_running else R.string.threat_status_stopped),
+            rulesText,
+            lastLine,
+            ThreatRuleStore.overrideFile(this).absolutePath
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.threat_dialog_title, info.name))
+            .setMessage(message)
+            .setPositiveButton(R.string.threat_scan_now) { _, _ -> runThreatScan(info) }
+            .setNeutralButton(
+                if (enabled) R.string.threat_disable else R.string.threat_enable
+            ) { _, _ ->
+                val next = !enabled
+                ThreatGuard.setEnabled(this, next)
+                toast(
+                    getString(
+                        if (next) R.string.threat_enabled_toast else R.string.threat_disabled_toast
+                    )
+                )
+            }
+            .setNegativeButton(R.string.action_close, null)
+            .show()
+    }
+
+    private fun runThreatScan(info: VmInfo) {
+        if (!VmRuntime.isRunning(info.vmId)) {
+            toast(getString(R.string.threat_need_running))
+            return
+        }
+        if (!busy.compareAndSet(false, true)) return
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.threat_running_title)
+            .setMessage(R.string.threat_running_msg)
+            .setCancelable(false)
+            .show()
+        Thread {
+            val report = ThreatGuard.scan(this, info.vmId, "manual")
+            runOnUiThread {
+                runCatching { dialog.dismiss() }
+                busy.set(false)
+                showThreatReport(report)
+            }
+        }.start()
+    }
+
+    private fun showThreatReport(report: ThreatScanReport) {
+        val body = if (!report.successful) {
+            getString(R.string.threat_report_failed, report.error ?: "未知错误")
+        } else {
+            buildString {
+                append(getString(R.string.threat_report_summary, report.ruleCount, report.scannedPackages))
+                append("\n\n")
+                if (report.findings.isEmpty()) {
+                    append(getString(R.string.threat_report_clean))
+                } else {
+                    append(getString(R.string.threat_report_hits_fmt, report.findings.size))
+                    report.findings.forEach { finding ->
+                        append("\n• ").append(finding.packageName)
+                        append(" [").append(finding.severity.name).append("] ")
+                        append(
+                            getString(
+                                if (finding.stopped) R.string.threat_report_hit_stopped
+                                else R.string.threat_report_hit_stop_failed
+                            )
+                        )
+                        append("\n  ").append(
+                            finding.note.ifBlank { getString(R.string.threat_report_hit_empty_note) }
+                        )
+                        append("\n  规则：").append(finding.ruleIds.joinToString(", "))
+                    }
+                }
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.threat_result_title)
+            .setMessage(body)
+            .setPositiveButton(R.string.action_ok, null)
             .show()
     }
 

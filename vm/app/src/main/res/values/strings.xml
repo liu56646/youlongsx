@@ -121,4 +121,34 @@
     <string name="storage_clean_done_fmt">已释放 %1$s</string>
     <string name="diagnostics_exported_fmt">诊断包已导出：%1$s</string>
     <string name="diagnostics_empty">暂无可收集的诊断数据</string>
+
+    <!-- 主动查杀：本地规则驱动的访客第三方应用周期扫描与强停 -->
+    <string name="action_threat_guard">主动查杀</string>
+    <string name="action_close">关闭</string>
+    <string name="threat_dialog_title">主动查杀 · %1$s</string>
+    <string name="threat_scan_now">立即查杀</string>
+    <string name="threat_enable">开启主动防护</string>
+    <string name="threat_disable">关闭主动防护</string>
+    <string name="threat_status_on">已开启（运行期间每分钟自动扫描）</string>
+    <string name="threat_status_off">已关闭（仍可手动查杀）</string>
+    <string name="threat_status_running">运行中</string>
+    <string name="threat_status_stopped">未运行</string>
+    <string name="threat_status_rules_count">%1$d 条（%2$s）</string>
+    <string name="threat_status_rules_error">加载失败：%1$s</string>
+    <string name="threat_status_last">最近成功查杀：%1$s，扫描 %2$d 个应用，命中 %3$d 个</string>
+    <string name="threat_status_never">最近成功查杀：暂无</string>
+    <string name="threat_status_fmt">主动防护：%1$s\n实例状态：%2$s\n规则库：%3$s\n%4$s\n\n规则只做访客第三方应用包名精确匹配；命中后仅强停，不自动卸载。真实防护请在以下位置放入有效规则库（内置规则只是自检占位，不是真实病毒库）：\n%5$s</string>
+    <string name="threat_enabled_toast">主动防护已开启，将在实例运行期间自动扫描</string>
+    <string name="threat_disabled_toast">主动防护已关闭</string>
+    <string name="threat_need_running">请先启动该实例并等待访客开机完成</string>
+    <string name="threat_running_title">正在主动查杀</string>
+    <string name="threat_running_msg">正在连接访客控制台并扫描第三方应用，请稍候…</string>
+    <string name="threat_result_title">主动查杀结果</string>
+    <string name="threat_report_failed">本次查杀未完成：\n%1$s</string>
+    <string name="threat_report_summary">规则库 %1$d 条 · 已扫描访客第三方应用 %2$d 个</string>
+    <string name="threat_report_clean">未发现规则库命中的应用。</string>
+    <string name="threat_report_hits_fmt">命中并处置 %1$d 个应用：</string>
+    <string name="threat_report_hit_stopped">已强停</string>
+    <string name="threat_report_hit_stop_failed">强停失败</string>
+    <string name="threat_report_hit_empty_note">（规则未附说明）</string>
 </resources>

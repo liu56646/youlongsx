@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "builtin-selftest-placeholder",
+  "version": "0",
+  "updatedAt": "2026-12-20",
+  "rules": [
+    {
+      "id": "selftest-placeholder",
+      "packageName": "com.youlong.threat.selftest",
+      "note": "内置自检占位规则，不是真实恶意软件库。生产使用请替换为经过核实的威胁规则；可放到应用外部文件目录 threat_rules.json 覆盖本文件。",
+      "severity": "HIGH"
+    }
+  ]
+}

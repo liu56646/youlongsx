@@ -6,6 +6,8 @@
 > 支持多实例、可视化交互、免 root 安装运行未安装 APK。
 >
 > 安装包与版本发布见 [Releases](https://github.com/liu56646/youlong-sandbox/releases)（本仓库为源码，`youlong-sandbox` 为下载与发布仓库）。
+>
+> 支持基于本地规则库的**主动查杀**：实例运行期间经访客 console shell 周期扫描第三方应用包名，命中规则后强停并记录；默认仅带自检占位规则，真实规则库配置与能力边界见 [主动查杀说明](docs/改动说明-主动查杀.md)。
 
 ---
 
