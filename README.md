@@ -2,6 +2,8 @@
 
 > 在 Android 手机上运行**完整的访客 Android 系统**的自研虚拟机 / 沙箱方案（QEMU 型）。
 > 支持多实例、可视化交互、免 root 安装运行未安装 APK。
+>
+> 安装包与版本发布见 [Releases](https://github.com/liu56646/youlong-sandbox/releases)（本仓库为源码，`youlong-sandbox` 为下载与发布仓库）。
 
 ---
 
