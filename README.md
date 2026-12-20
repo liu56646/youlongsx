@@ -1,6 +1,7 @@
 # 游龙沙箱（Youlong Sandbox）
 
 [![CI](https://github.com/liu56646/youlongsx/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/liu56646/youlongsx/actions/workflows/ci.yml)
+[![Android Lint](https://github.com/liu56646/youlongsx/actions/workflows/android-lint.yml/badge.svg?branch=main)](https://github.com/liu56646/youlongsx/actions/workflows/android-lint.yml)
 
 > 在 Android 手机上运行**完整的访客 Android 系统**的自研虚拟机 / 沙箱方案（QEMU 型）。
 > 支持多实例、可视化交互、免 root 安装运行未安装 APK。

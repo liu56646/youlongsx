@@ -1,0 +1,45 @@
+name: Android Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-lint:
+    name: Android Lint（Debug）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Run Android Lint
+        working-directory: vm
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: |
+            vm/app/build/reports/lint-results-debug.html
+            vm/app/build/reports/lint-results-debug.txt
+            vm/app/build/reports/lint-results-debug.xml
+          if-no-files-found: ignore
+          retention-days: 7
