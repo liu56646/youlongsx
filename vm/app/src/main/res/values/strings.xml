@@ -3,16 +3,12 @@
     <string name="app_name">游龙沙箱</string>
 
     <string name="action_create">新建实例</string>
-    <string name="one_click_start">一键启动</string>
     <string name="action_start">启动</string>
     <string name="action_stop">停止</string>
     <string name="action_rename">重命名</string>
     <string name="action_delete">删除</string>
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
-    <string name="action_network">准备网络</string>
-    <string name="action_extract">解压镜像</string>
-    <string name="action_probe">加速探测</string>
 
     <!-- 多后端加速能力探测 -->
     <string name="probe_title">虚拟化加速能力探测</string>
@@ -27,18 +23,7 @@
 
     <!-- 运行环境预检 -->
     <string name="device_line_fmt">运行环境：%1$s（内存 %2$dMB · 可用存储 %3$dMB · GLES %4$s）</string>
-    <string name="device_line_unknown">运行环境：未知</string>
-    <string name="device_block_title">设备不满足运行条件</string>
-    <string name="device_block_msg">%1$s\n\n可以强行继续，但大概率起不来。</string>
-    <string name="device_continue">仍要尝试</string>
-
-    <!-- 首次使用引导 -->
-    <string name="first_run_title">首次使用说明</string>
-    <string name="first_run_msg">运行访客系统需要准备：\n\n1. 下载镜像包，约 500MB（建议连 Wi-Fi）\n2. 首次启动要做解压 + 系统首次初始化，约 10–15 分钟；之后用同一实例会快很多\n3. 运行期间画面约 5 FPS 属正常（纯软件模拟，无硬件加速）\n\n过程中请保持屏幕常亮、不要让系统杀掉后台。</string>
-    <string name="first_run_ok">知道了</string>
-
     <!-- 版本更新（走 GitHub Releases） -->
-    <string name="action_check_update">检查更新</string>
     <string name="update_checking">正在检查更新…</string>
     <string name="update_latest">已是最新版本（%1$s）</string>
     <string name="update_available_title">发现新版本 %1$s</string>
@@ -53,6 +38,7 @@
     <string name="empty_hint">还没有实例，点右下角 + 新建</string>
 
     <string name="status_fmt">引擎：%1$s\n镜像：%2$s · %3$s</string>
+    <string name="status_full_fmt">%1$s\n%2$s\n%3$s</string>
     <string name="engine_ok">可用 v%1$s</string>
     <string name="engine_missing">缺失（未构建原生引擎）</string>
     <string name="image_ready">就绪</string>
@@ -76,10 +62,7 @@
     <string name="confirm_delete">删除后该实例的数据盘会一并清除，确定？</string>
     <string name="network_started">网络服务已启动</string>
     <string name="network_denied">未授权 VPN，访客将无法联网</string>
-    <string name="image_already_ready">镜像已就绪</string>
     <string name="image_extracting">开始解压 %1$s …</string>
-    <string name="image_extract_ok">解压完成：%1$s</string>
-    <string name="image_extract_fail">解压失败：assets/guest/%1$s.zip 不存在</string>
 
     <!-- 一键启动 / 镜像下载 -->
     <string name="download_title">正在准备访客镜像</string>
@@ -87,7 +70,6 @@
     <string name="download_progress">%1$s / %2$s</string>
     <string name="download_fail">镜像下载失败，请检查网络或改用本地导入</string>
     <string name="image_url_missing">未配置镜像下载地址（构建时用 -PguestImageBaseUrl=… 注入），请选择本地镜像包</string>
-    <string name="import_pick_hint">选择 Android 镜像包（zip）</string>
     <string name="import_external">导入外部 Android 镜像</string>
     <string name="import_external_title">外部 Android 镜像</string>
     <string name="import_external_help">可导入适配 ARM64 虚拟硬件的 ZIP 镜像包，支持子目录和 Android sparse 分区。导入后独立保存，不覆盖现有系统。\n\n手机刷机包的 payload.bin、super.img 或其他虚拟机专用格式需要先用电脑转换并适配；不能仅更改文件名直接运行。</string>
@@ -103,7 +85,6 @@
     <string name="version_ready">已就绪</string>
     <string name="version_need_download">未下载</string>
     <string name="version_item_fmt">%1$s（API %2$d · 约 %3$d MB）— %4$s</string>
-    <string name="image_url_missing_short">未配置镜像服务器，请改用「导入镜像」选本地 zip</string>
 
     <!-- 设备身份（模拟机型） -->
     <string name="pick_device">选择模拟的机型</string>
@@ -137,7 +118,7 @@
     <string name="threat_status_rules_error">加载失败：%1$s</string>
     <string name="threat_status_last">最近成功查杀：%1$s，扫描 %2$d 个应用，命中 %3$d 个</string>
     <string name="threat_status_never">最近成功查杀：暂无</string>
-    <string name="threat_status_fmt">主动防护：%1$s\n实例状态：%2$s\n规则库：%3$s\n%4$s\n\n规则只做访客第三方应用包名精确匹配；命中后仅强停，不自动卸载。真实防护请在以下位置放入有效规则库（内置规则只是自检占位，不是真实病毒库）：\n%5$s</string>
+    <string name="threat_status_fmt">主动防护：%1$s\n实例状态：%2$s\n规则库：%3$s\n%4$s\n\n规则支持访客第三方应用包名与 base.apk SHA-256 精确匹配；命中后仅强停，不自动卸载。真实防护请在以下位置放入有效规则库（内置规则只是自检占位，不是真实病毒库）：\n%5$s</string>
     <string name="threat_enabled_toast">主动防护已开启，将在实例运行期间自动扫描</string>
     <string name="threat_disabled_toast">主动防护已关闭</string>
     <string name="threat_need_running">请先启动该实例并等待访客开机完成</string>

@@ -46,3 +46,34 @@ object GuestConsoleProtocol {
 
     private fun marker(kind: String, nonce: String): String = "$PREFIX${kind}_${nonce}__"
 }
+
+/** 访客 shell 的参数/输出辅助：只做保守校验与 POSIX 单引号转义（纯 JVM，可单测）。 */
+object GuestShell {
+
+    /**
+     * 用 POSIX 单引号安全包裹一个参数。shell 单引号内除单引号外没有元字符；
+     * 单引号本身用 `'\''` 拼接。拒绝换行、回车与 NUL，避免跨行注入。
+     */
+    fun quote(arg: String): String {
+        require('\n' !in arg && '\r' !in arg && '\u0000' !in arg) { "参数含控制字符" }
+        return "'" + arg.replace("'", "'\\''") + "'"
+    }
+
+    /** `pm list packages -f` 返回的 APK 路径必须是以 / 开头的单行绝对路径。 */
+    fun isSafeApkPath(path: String): Boolean =
+        path.length in 2..4096 && path.startsWith("/") &&
+            path.none { it == '\n' || it == '\r' || it == '\u0000' }
+
+    /**
+     * 从 `sha256sum <file>` 的标准输出中解析摘要（忽略 stderr 文本与路径部分）。
+     * 找不到合法 64 位十六进制摘要时返回 null，由调用方按「无法判定」处理。
+     */
+    fun parseSha256SumOutput(output: String): String? {
+        for (raw in output.lineSequence()) {
+            val token = raw.trim().substringBefore(' ').substringBefore('\t')
+            val hash = token.lowercase()
+            if (ThreatDatabase.isValidSha256(hash)) return hash
+        }
+        return null
+    }
+}

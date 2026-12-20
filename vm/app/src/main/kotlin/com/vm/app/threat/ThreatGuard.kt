@@ -1,11 +1,13 @@
 package com.vm.app.threat
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.vm.core.VmDiskStore
 import com.vm.core.VmLogLevel
 import com.vm.core.VmLogStore
 import com.vm.core.threat.GuestPackageListParser
+import com.vm.core.threat.GuestShell
 import com.vm.core.threat.ThreatFinding
 import com.vm.core.threat.ThreatScanReport
 import java.io.File
@@ -13,7 +15,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 主动查杀执行器：经访客 console shell 枚举第三方应用，按本地规则库精确匹配
- * 包名，命中的包逐个执行 `am force-stop`（只强停，不卸载、不改包状态）。
+ * 包名和/或 base.apk 整文件 SHA-256，命中的包逐个执行 `am force-stop`
+ * （只强停，不卸载、不改包状态）。
  *
  * 规则库为空、访客未开机、串口超时等都会返回带 [ThreatScanReport.error] 的
  * 报告，绝不把「没查成」当成「没发现」。
@@ -28,8 +31,15 @@ object ThreatGuard {
     private const val BOOT_TIMEOUT_MS = 8_000
     private const val LIST_TIMEOUT_MS = 15_000
     private const val STOP_TIMEOUT_MS = 8_000
+    private const val HASH_TIMEOUT_MS = 15_000
+    private const val HASH_CACHE_TTL_MS = 10 * 60 * 1000L
+    private const val MAX_HASH_CACHE_ENTRIES = 2048
 
     private val locks = ConcurrentHashMap<Int, Any>()
+    private val hashCache = ConcurrentHashMap<String, CachedHash>()
+    private val lastAutoLog = ConcurrentHashMap<Int, String>()
+
+    private data class CachedHash(val value: String, val atElapsedMs: Long)
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -99,7 +109,8 @@ object ThreatGuard {
                         return failed("访客尚未开机完成（sys.boot_completed=${bootState.ifBlank { "?" }}）")
                     }
 
-                    val listing = client.execute("pm list packages -3", LIST_TIMEOUT_MS)
+                    // -f 附带 base.apk 路径，供需要内容哈希的规则使用。
+                    val listing = client.execute("pm list packages -3 -f", LIST_TIMEOUT_MS)
                         ?: return failed("枚举访客第三方应用超时")
                     if (listing.exitCode != 0) {
                         return failed(
@@ -110,7 +121,42 @@ object ThreatGuard {
                     val packages = GuestPackageListParser.parse(listing.output)
                     val findings = ArrayList<ThreatFinding>()
                     for (pkg in packages) {
-                        val matches = db.match(pkg.packageName)
+                        var apkSha256: String? = null
+                        if (db.needsApkHash(pkg.packageName)) {
+                            val apkPath = pkg.apkPath
+                            if (apkPath.isNullOrBlank()) {
+                                return failed("应用 ${pkg.packageName} 需要 APK 哈希校验，但无法定位 base.apk")
+                            }
+                            if (!GuestShell.isSafeApkPath(apkPath)) {
+                                return failed("应用 ${pkg.packageName} 的 base.apk 路径异常，拒绝计算哈希")
+                            }
+                            val cacheKey = "$vmId|${pkg.packageName}|$apkPath"
+                            val nowElapsed = SystemClock.elapsedRealtime()
+                            val cached = hashCache[cacheKey]?.takeIf {
+                                nowElapsed - it.atElapsedMs in 0..HASH_CACHE_TTL_MS
+                            }
+                            apkSha256 = if (cached != null) {
+                                cached.value
+                            } else {
+                                val reply = client.execute(
+                                    "sha256sum ${GuestShell.quote(apkPath)}",
+                                    HASH_TIMEOUT_MS
+                                ) ?: return failed("计算 ${pkg.packageName} 的 APK SHA-256 超时")
+                                if (reply.exitCode != 0) {
+                                    return failed(
+                                        "计算 ${pkg.packageName} 的 APK SHA-256 失败（exit=${reply.exitCode}）：" +
+                                            reply.output.take(120)
+                                    )
+                                }
+                                val parsed = GuestShell.parseSha256SumOutput(reply.output)
+                                    ?: return failed("计算 ${pkg.packageName} 的 APK SHA-256 输出无法解析")
+                                if (hashCache.size >= MAX_HASH_CACHE_ENTRIES) hashCache.clear()
+                                hashCache[cacheKey] = CachedHash(parsed, nowElapsed)
+                                parsed
+                            }
+                        }
+
+                        val matches = db.matches(pkg.packageName, apkSha256)
                         if (matches.isEmpty()) continue
                         // 包名已经通过规则库与列表解析器的双重合法性校验，不含 shell 元字符。
                         val stopping = client.execute("am force-stop ${pkg.packageName}", STOP_TIMEOUT_MS)
@@ -150,6 +196,18 @@ object ThreatGuard {
     }
 
     private fun logSummary(context: Context, report: ThreatScanReport, trigger: String) {
+        if (trigger == "auto") {
+            if (report.findings.isEmpty()) {
+                // 自动周期未命中时只更新最近报告，不反复写事件日志；
+                // 命中集合变化时才记一条，避免每分钟刷同一条日志。
+                lastAutoLog.remove(report.vmId)
+                return
+            }
+            val signature = report.findings.joinToString("|") { f ->
+                "${f.packageName}:${f.stopped}:${f.ruleIds.joinToString(",")}"
+            }
+            if (lastAutoLog.put(report.vmId, signature) == signature) return
+        }
         val hitText = if (report.findings.isEmpty()) {
             "未命中规则库"
         } else {

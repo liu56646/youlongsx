@@ -28,10 +28,10 @@ class ThreatGuardCoreTest {
         """.trimIndent()
         val db = ThreatDatabase.parse(json)
         assertEquals(2, db.ruleCount)
-        assertEquals(listOf("r1", "r2"), db.match("com.example.bad").map { it.id })
-        assertTrue(db.match("com.example.bad.extra").isEmpty())
-        assertTrue(db.match("com.example").isEmpty())
-        assertEquals(ThreatSeverity.HIGH, db.match("com.example.bad")[1].severity)
+        assertEquals(listOf("r1", "r2"), db.matches("com.example.bad").map { it.id })
+        assertTrue(db.matches("com.example.bad.extra").isEmpty())
+        assertTrue(db.matches("com.example").isEmpty())
+        assertEquals(ThreatSeverity.HIGH, db.matches("com.example.bad")[1].severity)
 
         val reparsed = ThreatDatabase.parse(db.toJson())
         assertEquals(db, reparsed)
@@ -62,6 +62,88 @@ class ThreatGuardCoreTest {
         assertThrows(IllegalArgumentException::class.java) {
             ThreatDatabase.parse(dbWithRule("""{"id":"bad id","packageName":"com.a.one"}"""))
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            ThreatDatabase.parse(dbWithRule("""{"id":"empty-rule","note":"no indicator"}"""))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ThreatDatabase.parse(dbWithRule("""{"id":"bad-sha","sha256":"abc123"}"""))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ThreatDatabase.parse(
+                dbWithRule("""{"id":"bad-sha","sha256":"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"}""")
+            )
+        }
+    }
+
+    @Test
+    fun `package rules and sha256 rules combine with and semantics`() {
+        val h1 = "ab".repeat(32)
+        val h2 = "cd".repeat(32)
+        val h3 = "ef".repeat(32)
+        val json = """
+            {
+              "schema": 1,
+              "name": "mixed-rules",
+              "rules": [
+                {"id":"pkg-only","packageName":"com.example.one"},
+                {"id":"hash-any","sha256":"${h1.uppercase()}"},
+                {"id":"pkg-and-hash","packageName":"com.example.two","sha256":"$h2"},
+                {"id":"pkg-and-other-hash","packageName":"com.example.three","sha256":"$h2"}
+              ]
+            }
+        """.trimIndent()
+        val db = ThreatDatabase.parse(json)
+        assertEquals(h1, db.rules.first { it.id == "hash-any" }.sha256)
+        assertTrue(db.rules.first { it.id == "hash-any" }.packageName == null)
+
+        // 没有哈希时只评估纯包名规则；必须由 needsApkHash 指示调用方补算。
+        assertTrue(db.needsApkHash("com.example.one"))
+        assertTrue(db.needsApkHash("com.example.any"))
+        assertEquals(listOf("pkg-only"), db.matches("com.example.one").map { it.id })
+        assertTrue(db.matches("com.example.two").isEmpty())
+
+        // 无包名限定的哈希规则命中任意包；带包名的规则要求哈希也一致。
+        assertEquals(listOf("pkg-only", "hash-any"), db.matches("com.example.one", h1).map { it.id })
+        assertEquals(listOf("hash-any"), db.matches("com.example.two", h1).map { it.id })
+        assertEquals(listOf("pkg-and-hash"), db.matches("com.example.two", h2).map { it.id })
+        assertEquals(listOf("pkg-and-other-hash"), db.matches("com.example.three", h2).map { it.id })
+        assertEquals(listOf("hash-any"), db.matches("com.example.three", h1).map { it.id })
+        assertTrue(db.matches("com.example.two", h3).isEmpty())
+        assertEquals(db, ThreatDatabase.parse(db.toJson()))
+    }
+
+    @Test
+    fun `scoped hash rules only request hash for named packages`() {
+        val h1 = "a".repeat(64)
+        val db = ThreatDatabase.parse(
+            """{"schema":1,"name":"scoped","rules":[
+                {"id":"scoped-hash","packageName":"com.example.scoped","sha256":"$h1"},
+                {"id":"plain-pkg","packageName":"com.example.plain"}
+            ]}"""
+        )
+        assertTrue(db.needsApkHash("com.example.scoped"))
+        assertFalse(db.needsApkHash("com.example.plain"))
+        assertFalse(db.needsApkHash("com.example.other"))
+        assertEquals(listOf("plain-pkg"), db.matches("com.example.plain").map { it.id })
+        assertEquals(listOf("scoped-hash"), db.matches("com.example.scoped", h1).map { it.id })
+        assertTrue(db.matches("com.example.other", h1).isEmpty())
+    }
+
+    @Test
+    fun `shell quoting and sha256sum output parsing are conservative`() {
+        assertEquals("'/data/app/a b/base.apk'", GuestShell.quote("/data/app/a b/base.apk"))
+        assertEquals("'/data/app/a'\\''b/base.apk'", GuestShell.quote("/data/app/a'b/base.apk"))
+        assertThrows(IllegalArgumentException::class.java) { GuestShell.quote("/data/app/a\nb") }
+        assertTrue(GuestShell.isSafeApkPath("/data/app/~~x==/com.foo-y==/base.apk"))
+        assertFalse(GuestShell.isSafeApkPath("relative/base.apk"))
+        assertFalse(GuestShell.isSafeApkPath("/data/app/a\rb"))
+        assertFalse(GuestShell.isSafeApkPath("/" + "a".repeat(4096)))
+
+        val hash = "ab".repeat(32)
+        assertEquals(hash, GuestShell.parseSha256SumOutput("$hash  /data/app/x/base.apk\n"))
+        assertEquals(hash, GuestShell.parseSha256SumOutput("stderr noise\n${hash.uppercase()}\t/data/app/x/base.apk\n"))
+        assertNull(GuestShell.parseSha256SumOutput("abc123  /data/app/x/base.apk"))
+        assertNull(GuestShell.parseSha256SumOutput("sha256sum: not found"))
     }
 
     @Test
