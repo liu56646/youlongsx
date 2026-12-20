@@ -414,9 +414,14 @@ class MainActivity : AppCompatActivity() {
             deviceReport.freeStorageMb,
             deviceReport.glesVersion.ifBlank { "?" }
         )
-        binding.engineStatus.text = getString(R.string.status_fmt, engine, tag, image) +
-            "\n" + getString(R.string.status_backend_fmt, VmBackend.ACTIVE.displayName, recommended) +
-            "\n" + deviceLine
+        val engineLine = getString(R.string.status_fmt, engine, tag, image)
+        val backendLine = getString(
+            R.string.status_backend_fmt,
+            VmBackend.ACTIVE.displayName,
+            recommended
+        )
+        binding.engineStatus.text =
+            getString(R.string.status_full_fmt, engineLine, backendLine, deviceLine)
     }
 
     private fun createVm() {

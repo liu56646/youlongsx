@@ -2,6 +2,7 @@ package com.vm.app
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.vm.app.databinding.ItemVmBinding
 import com.vm.core.VmGuestCatalog
@@ -17,9 +18,20 @@ class VmAdapter(
     private val items = mutableListOf<VmInfo>()
 
     fun submit(list: List<VmInfo>) {
+        val next = list.sortedBy { it.vmId }
+        if (next == items) return
+        val old = items.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = old.size
+            override fun getNewListSize(): Int = next.size
+            override fun areItemsTheSame(oldPosition: Int, newPosition: Int): Boolean =
+                old[oldPosition].vmId == next[newPosition].vmId
+            override fun areContentsTheSame(oldPosition: Int, newPosition: Int): Boolean =
+                old[oldPosition] == next[newPosition]
+        })
         items.clear()
-        items.addAll(list.sortedBy { it.vmId })
-        notifyDataSetChanged()
+        items.addAll(next)
+        diff.dispatchUpdatesTo(this)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {

@@ -1,5 +1,6 @@
 package com.vm.app.instance
 
+import android.annotation.SuppressLint
 import android.app.NativeActivity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -109,6 +110,9 @@ open class VmInstanceServiceBase : Service() {
     /** 与具体 VmInstanceServiceN 对应的实例号；0 表示未知（不启用主动防护）。 */
     protected open val vmId: Int get() = 0
 
+    // 这把 PARTIAL_WAKE_LOCK 的生命周期严格绑定本前台服务与 VM 实例：
+    // onDestroy 必定释放；不使用固定超时，避免长时间运行的访客在超时后被意外挂起。
+    @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
         ensureChannel()

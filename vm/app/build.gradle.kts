@@ -56,6 +56,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // 原生引擎目前只交叉编译了 arm64-v8a，ChromeOS x86 不在支持范围。
+        disable += "ChromeOsAbiSupport"
+    }
+
     packaging {
         jniLibs {
             // 必须解压到 nativeLibraryDir，原生引擎才有执行权限（Android 10+ W^X 限制）
