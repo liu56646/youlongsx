@@ -1,0 +1,74 @@
+name: 问题反馈 / Bug report
+description: 报告崩溃、启动失败、显示异常或其他不符合预期的行为
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你帮助改进游龙沙箱。提交前请先搜索已有 Issue，并确认使用的是最新版本。
+
+        **请勿在 Issue 中粘贴密钥、个人隐私或未公开的安全漏洞细节。**
+  - type: input
+    id: version
+    attributes:
+      label: 游龙沙箱版本
+      placeholder: "例如：v0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统
+      placeholder: "例如：Xiaomi 15 / Android 16 / HyperOS 3 / arm64-v8a"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 问题类型
+      options:
+        - 首次启动 / 镜像下载
+        - 快照保存或恢复
+        - 显示 / 触摸输入
+        - 卡顿 / 性能
+        - 安装 / 构建
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 等待 ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果与预期结果
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 复现频率
+      options:
+        - 每次必现
+        - 偶现
+        - 只出现一次
+        - 尚未确认
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图（可选）
+      description: 可附上 logcat、崩溃日志或截图。上传前请移除个人信息。
+      render: text
+    validations:
+      required: false

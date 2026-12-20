@@ -1,0 +1,32 @@
+name: 功能建议 / Feature request
+description: 提议新功能或体验改进
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 请描述当前的使用场景和痛点，而不仅是实现方式。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的方案
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案（可选）
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统（可选）
+      placeholder: "例如：Xiaomi 15 / Android 16"
+    validations:
+      required: false

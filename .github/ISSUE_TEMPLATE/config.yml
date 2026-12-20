@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 下载安装包与更新日志
+    url: https://github.com/liu56646/youlong-sandbox/releases
+    about: 获取最新 APK、访客镜像说明和各版本更新记录
+  - name: 查看技术文档
+    url: https://github.com/liu56646/youlongsx/tree/main/docs
+    about: 构建指南、技术方案与排障记录
