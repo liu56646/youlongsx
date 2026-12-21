@@ -227,4 +227,21 @@ class ThreatGuardCoreTest {
         assertEquals(failed, restoredFailed)
         assertFalse(restoredFailed!!.successful)
     }
+
+    @Test
+    fun `guard backoff stays stable on success and grows exponentially on failures`() {
+        val backoff = GuardBackoff()
+        assertEquals(60_000L, backoff.delayAfter(success = true, consecutiveFailures = 0))
+        assertEquals(60_000L, backoff.delayAfter(success = true, consecutiveFailures = 7))
+        assertEquals(30_000L, backoff.delayAfter(success = false, consecutiveFailures = 0))
+        assertEquals(30_000L, backoff.delayAfter(success = false, consecutiveFailures = 1))
+        assertEquals(60_000L, backoff.delayAfter(success = false, consecutiveFailures = 2))
+        assertEquals(120_000L, backoff.delayAfter(success = false, consecutiveFailures = 3))
+        assertEquals(240_000L, backoff.delayAfter(success = false, consecutiveFailures = 4))
+        assertEquals(300_000L, backoff.delayAfter(success = false, consecutiveFailures = 5))
+        assertEquals(300_000L, backoff.delayAfter(success = false, consecutiveFailures = 8))
+        // 一次成功后重新从 60s 稳定周期开始；失败计数清零由调用方负责。
+        assertEquals(60_000L, backoff.delayAfter(success = true, consecutiveFailures = 8))
+        assertEquals(30_000L, backoff.delayAfter(success = false, consecutiveFailures = 1))
+    }
 }
